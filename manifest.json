@@ -1,0 +1,18 @@
+{
+  "name": "LINE 私域每日發送器 · 雅芳女力圈",
+  "short_name": "每日發送器",
+  "description": "30 天 LINE 社群運營：每日文案＋圖卡一鍵產出，含保健品法規檢查",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#FBF6EE",
+  "theme_color": "#D4569E",
+  "lang": "zh-Hant",
+  "categories": ["business", "productivity"],
+  "icons": [
+    { "src": "./icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "./icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "./icons/icon-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

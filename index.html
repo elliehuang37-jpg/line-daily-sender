@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LINE 私域每日發送器 · 雅芳女力圈</title>
+<meta name="description" content="30 天 LINE 社群運營：每日文案＋圖卡一鍵產出，含保健品法規檢查">
+<meta name="theme-color" content="#D4569E">
+<link rel="manifest" href="./manifest.json">
+<link rel="icon" href="./icons/icon-192.png">
+<link rel="apple-touch-icon" href="./icons/icon-192.png">
+<style>
+:root{
+  --bg:#FBF6EE; --panel:#FFFFFF; --panel2:#FCF9F3; --border:#EADDCB;
+  --text:#33284E; --muted:#8E7C9F; --accent:#D4569E; --accent2:#7C5CBF;
+  --gold:#C9A227; --dark:#251C40; --dark2:#2F2452;
+  --ok:#3E8E5A; --err:#C94F4F; --warn:#B07D2B; --radius:16px;
+  --serif:"Noto Serif TC",serif;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:var(--bg);color:var(--text);font-family:"Noto Sans TC","Microsoft JhengHei","PingFang TC",sans-serif;min-height:100vh}
+header{display:flex;align-items:center;gap:16px;padding:16px 28px;border-bottom:1px solid var(--border);flex-wrap:wrap;background:linear-gradient(180deg,#FDFAF4,var(--bg));position:sticky;top:0;z-index:20}
+.brand h1{font-size:22px;font-weight:900;line-height:1.25;background:linear-gradient(90deg,#443368 0%,var(--accent) 60%,var(--accent2) 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.brand p{font-size:12px;color:var(--muted);letter-spacing:.08em}
+.header-right{margin-left:auto;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.today-pill{background:var(--dark);color:#fff;border-radius:99px;padding:8px 18px;font-size:14px;font-weight:700;cursor:pointer;border:none}
+.today-pill small{opacity:.75;font-weight:400;margin-left:6px}
+.date-set{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted)}
+.date-set input{border:1px solid var(--border);border-radius:8px;padding:6px 8px;font-family:inherit;font-size:13px;color:var(--text);background:#fff}
+main{display:grid;grid-template-columns:290px 1fr;gap:0;min-height:calc(100vh - 70px)}
+/* ── 30 天日曆 ── */
+aside{border-right:1px solid var(--border);padding:18px 16px;background:var(--panel2);overflow-y:auto}
+.phase-block{margin-bottom:14px}
+.phase-label{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:700;margin:0 2px 8px}
+.phase-label .dot{width:10px;height:10px;border-radius:50%}
+.day-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}
+.day-cell{aspect-ratio:1;border-radius:9px;border:1.5px solid transparent;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;font-size:13px;font-weight:700;transition:transform .1s}
+.day-cell span{font-size:11px;line-height:1}
+.day-cell:hover{transform:scale(1.1)}
+.day-cell.sel{border-color:var(--dark);box-shadow:0 2px 8px rgba(37,28,64,.25)}
+.day-cell.today::after{content:"今";font-size:9px;background:var(--dark);color:#fff;border-radius:4px;padding:0 3px;margin-top:1px}
+.legend{font-size:11px;color:var(--muted);margin-top:10px;line-height:1.7}
+/* ── 主面板 ── */
+.content{padding:22px 28px;overflow-y:auto}
+.day-head{display:flex;align-items:flex-start;gap:14px;flex-wrap:wrap;margin-bottom:16px}
+.day-emoji{font-size:44px;line-height:1}
+.day-title h2{font-size:24px;font-weight:900}
+.day-title .meta{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+.chip{font-size:12px;border-radius:99px;padding:4px 12px;font-weight:700;background:#fff;border:1px solid var(--border);color:var(--muted)}
+.chip.phase{color:#fff;border:none}
+.chip.time{background:var(--dark);color:#fff;border:none}
+.direction{font-size:13px;color:var(--muted);margin-bottom:18px;background:#fff;border:1px dashed var(--border);border-radius:10px;padding:10px 14px}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:22px;align-items:start}
+.card{background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);padding:18px}
+.card h3{font-size:15px;font-weight:900;margin-bottom:12px;display:flex;align-items:center;gap:8px}
+.card h3 .tag{font-size:11px;font-weight:700;color:var(--accent);background:#FBEAF3;border-radius:6px;padding:2px 8px}
+/* 關鍵字生成器 */
+.gen-panel{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap}
+.gen-panel input{flex:1;min-width:180px;border:1px solid var(--border);border-radius:10px;padding:10px 12px;font-family:inherit;font-size:13.5px;color:var(--text);background:#fff}
+.gen-panel input:focus{outline:2px solid var(--accent);border-color:transparent}
+.gen-panel select{border:1px solid var(--border);border-radius:10px;padding:10px 8px;font-family:inherit;font-size:13px;color:var(--text);background:#fff;cursor:pointer}
+.char-count{font-size:12px;color:var(--muted);text-align:right;margin-top:6px}
+.char-count b{color:var(--accent)}
+textarea.copytext{width:100%;min-height:380px;border:1px solid var(--border);border-radius:12px;padding:14px;font-family:inherit;font-size:14.5px;line-height:1.85;color:var(--text);background:var(--panel2);resize:vertical}
+textarea.copytext:focus{outline:2px solid var(--accent);border-color:transparent}
+.btn-row{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+button{font-family:inherit;cursor:pointer}
+.btn-primary{background:linear-gradient(90deg,var(--accent),var(--accent2));color:#fff;border:none;border-radius:10px;padding:10px 18px;font-size:14px;font-weight:700}
+.btn-primary:hover{filter:brightness(1.06)}
+.btn-ghost{background:#fff;color:var(--text);border:1px solid #E2D3E2;border-radius:10px;padding:10px 14px;font-size:13px;font-weight:600}
+.btn-ghost:hover{background:var(--panel2)}
+/* 法規檢查 */
+.comp{margin-top:12px;border-radius:10px;padding:10px 14px;font-size:12.5px;line-height:1.7}
+.comp.ok{background:#EDF5EE;color:var(--ok)}
+.comp.bad{background:#FBF0EC;color:#8A4530}
+.comp.bad b{color:var(--err)}
+.comp ul{margin:4px 0 0 18px}
+/* 圖卡 */
+.canvas-wrap{background:var(--panel2);border:1px solid var(--border);border-radius:12px;padding:12px;display:flex;justify-content:center}
+canvas#cardCanvas{width:100%;max-width:480px;aspect-ratio:1;border-radius:10px;display:block}
+.theme-row{display:flex;gap:6px;margin:12px 0;flex-wrap:wrap}
+.theme-chip{width:34px;height:34px;border-radius:50%;border:2px solid transparent;cursor:pointer;position:relative}
+.theme-chip.sel{border-color:var(--dark);transform:scale(1.12)}
+.theme-chip:hover{transform:scale(1.12)}
+.field{margin-top:10px}
+.field label{font-size:12px;font-weight:700;color:var(--muted);display:block;margin-bottom:4px}
+.field input,.field textarea{width:100%;border:1px solid var(--border);border-radius:8px;padding:8px 10px;font-family:inherit;font-size:13px;color:var(--text);background:#fff}
+.field textarea{min-height:64px;resize:vertical;line-height:1.6}
+/* 操作清單 & KPI */
+.bottom{display:grid;grid-template-columns:1fr 1fr;gap:22px;margin-top:22px}
+.check-item{display:flex;align-items:flex-start;gap:10px;padding:9px 4px;border-bottom:1px dashed var(--border);font-size:14px;cursor:pointer}
+.check-item:last-child{border-bottom:none}
+.check-item input{width:18px;height:18px;accent-color:var(--accent);margin-top:2px;flex-shrink:0}
+.check-item.done span{text-decoration:line-through;color:var(--muted)}
+.kpi-box{font-size:14px;line-height:2}
+.kpi-box .kpi-line{display:flex;gap:8px;align-items:baseline}
+.kpi-box .k{font-size:12px;font-weight:700;color:var(--muted);min-width:56px}
+footer{padding:18px 28px;font-size:12px;color:var(--muted);border-top:1px solid var(--border);text-align:center}
+.toast{position:fixed;bottom:26px;left:50%;transform:translateX(-50%) translateY(20px);background:var(--dark);color:#fff;border-radius:99px;padding:10px 22px;font-size:14px;font-weight:700;opacity:0;transition:.25s;pointer-events:none;z-index:99}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+@media(max-width:980px){
+  main{grid-template-columns:1fr}
+  aside{border-right:none;border-bottom:1px solid var(--border)}
+  .day-grid{grid-template-columns:repeat(10,1fr)}
+  .cols,.bottom{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <h1>LINE 私域每日發送器 💚 雅芳女力圈</h1>
+    <p>懂女人｜真可靠｜高效有感 · 30 天運營日曆</p>
+  </div>
+  <div class="header-right">
+    <div class="date-set">
+      <span>Day 1 起始日</span>
+      <input type="date" id="startDate">
+    </div>
+    <button class="today-pill" id="todayBtn">今天 <small id="todayLabel"></small></button>
+  </div>
+</header>
+
+<main>
+  <aside id="calendar"></aside>
+
+  <section class="content">
+    <div class="day-head">
+      <div class="day-emoji" id="dayEmoji"></div>
+      <div class="day-title">
+        <h2 id="dayTitle"></h2>
+        <div class="meta" id="dayMeta"></div>
+      </div>
+    </div>
+    <div class="direction" id="dayDirection"></div>
+
+    <div class="cols">
+      <div class="card">
+        <h3>✍️ 今日文案 <span class="tag">可直接編輯</span></h3>
+        <div class="gen-panel">
+          <input id="genKw" placeholder="輸入關鍵字，如：胺基酸、睡眠（多個用、分隔）">
+          <select id="genType">
+            <option value="auto">依今日階段</option>
+            <option value="knowledge">📚 知識型</option>
+            <option value="empathy">💭 共鳴型</option>
+            <option value="interact">📊 互動型</option>
+            <option value="promo">🛍️ 促購型</option>
+            <option value="story">👩 故事型</option>
+          </select>
+          <button class="btn-primary" id="genBtn">⚡ 一鍵生成</button>
+        </div>
+        <textarea class="copytext" id="copyText" spellcheck="false"></textarea>
+        <div class="char-count" id="charCount"></div>
+        <div class="comp ok" id="compBox">✅ 法規檢查通過：未發現違規醫療宣稱字眼</div>
+        <div class="btn-row">
+          <button class="btn-primary" id="copyBtn">📋 一鍵複製文案</button>
+          <button class="btn-ghost" id="resetBtn">↺ 還原預設</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>🖼️ 今日圖卡 <span class="tag">1040 × 1040 LINE 尺寸</span></h3>
+        <div class="canvas-wrap"><canvas id="cardCanvas" width="1040" height="1040"></canvas></div>
+        <div class="theme-row" id="themeRow"></div>
+        <div class="field"><label>圖卡主標</label><input id="cardTitle"></div>
+        <div class="field"><label>亮點句</label><input id="cardHook"></div>
+        <div class="field"><label>重點（每行一點）</label><textarea id="cardPoints"></textarea></div>
+        <div class="btn-row">
+          <button class="btn-primary" id="dlBtn">⬇️ 下載圖卡 PNG</button>
+          <button class="btn-ghost" id="cardResetBtn">↺ 還原圖卡</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="bottom">
+      <div class="card">
+        <h3>✅ 今日操作清單</h3>
+        <div id="checkList"></div>
+      </div>
+      <div class="card">
+        <h3>📊 今日運營資訊</h3>
+        <div class="kpi-box" id="kpiBox"></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>雅芳女力圈 · LINE 私域運營工具 v1.0 ｜ 先交朋友，再談產品 ｜ 內容日曆對齊 30 天運營計畫</footer>
+<div class="toast" id="toast"></div>
+
+<script src="./data.js"></script>
+<script>
+/* ───────── 狀態 ───────── */
+const LS = {
+  start: "lds_startDate",
+  copy: d => "lds_copy_" + d,
+  card: d => "lds_card_" + d,
+  theme: d => "lds_theme_" + d,
+  check: d => "lds_check_" + d
+};
+let selDay = 1;
+
+const $ = id => document.getElementById(id);
+const phaseOf = day => PHASES.find(p => day >= p.range[0] && day <= p.range[1]);
+const dayData = day => DAYS[day - 1];
+
+/* ───────── 起始日 / 今天 ───────── */
+function getStart(){
+  let s = localStorage.getItem(LS.start);
+  if(!s){ s = new Date().toISOString().slice(0,10); localStorage.setItem(LS.start, s); }
+  return s;
+}
+function todayDayNo(){
+  const start = new Date(getStart() + "T00:00:00");
+  const now = new Date(); now.setHours(0,0,0,0);
+  const diff = Math.floor((now - start) / 86400000);
+  return ((diff % 30) + 30) % 30 + 1;   // 30 天循環
+}
+function dateOfDay(n){
+  const start = new Date(getStart() + "T00:00:00");
+  const t = todayDayNo();
+  const d = new Date(start.getTime() + (Math.floor(((new Date().setHours(0,0,0,0)) - start) / 86400000 / 30) * 30 + n - 1) * 86400000);
+  return `${d.getMonth()+1}/${d.getDate()}（${"日一二三四五六"[d.getDay()]}）`;
+}
+
+/* ───────── 30 天日曆 ───────── */
+function renderCalendar(){
+  const t = todayDayNo();
+  const el = $("calendar");
+  el.innerHTML = "";
+  PHASES.forEach(p => {
+    const block = document.createElement("div");
+    block.className = "phase-block";
+    block.innerHTML = `<div class="phase-label"><span class="dot" style="background:${p.color}"></span>Week${p.id} ${p.name}<span style="color:var(--muted);font-weight:400">Day ${p.range[0]}–${p.range[1]}</span></div>`;
+    const grid = document.createElement("div");
+    grid.className = "day-grid";
+    for(let d = p.range[0]; d <= p.range[1]; d++){
+      const c = document.createElement("div");
+      c.className = "day-cell" + (d === selDay ? " sel" : "") + (d === t ? " today" : "");
+      c.style.background = p.light; c.style.color = p.color;
+      c.innerHTML = `${d}<span>${dayData(d).emoji}</span>`;
+      c.title = `Day ${d}：${dayData(d).theme}`;
+      c.onclick = () => selectDay(d);
+      grid.appendChild(c);
+    }
+    block.appendChild(grid);
+    el.appendChild(block);
+  });
+  const lg = document.createElement("div");
+  lg.className = "legend";
+  lg.textContent = "點選任一天可預覽／編輯該日內容。標「今」為依起始日推算的今日（30 天循環）。";
+  el.appendChild(lg);
+}
+
+/* ───────── 選日 ───────── */
+function selectDay(d){
+  selDay = d;
+  const data = dayData(d), p = phaseOf(d);
+  $("dayEmoji").textContent = data.emoji;
+  $("dayTitle").textContent = `Day ${d}｜${data.theme}`;
+  $("dayMeta").innerHTML =
+    `<span class="chip phase" style="background:${p.color}">Week${p.id} ${p.name}</span>` +
+    data.times.map(t => `<span class="chip time">⏰ ${t}</span>`).join("") +
+    `<span class="chip">👤 ${data.owner}</span><span class="chip">🛠 ${data.tools}</span>`;
+  $("dayDirection").textContent = "📌 文案方向：" + data.direction;
+
+  $("copyText").value = localStorage.getItem(LS.copy(d)) ?? data.copy;
+  checkCompliance();
+  updateCount();
+
+  const saved = JSON.parse(localStorage.getItem(LS.card(d)) || "null") || data.card;
+  $("cardTitle").value = saved.title;
+  $("cardHook").value = saved.hook;
+  $("cardPoints").value = saved.points.join("\n");
+
+  renderThemeRow();
+  drawCard();
+  renderChecklist();
+  renderKPI();
+  renderCalendar();
+}
+
+/* ───────── 法規檢查 ───────── */
+function checkCompliance(){
+  const text = $("copyText").value;
+  const hits = COMPLIANCE_RULES.filter(r => r.pattern.test(text));
+  const box = $("compBox");
+  if(hits.length === 0){
+    box.className = "comp ok";
+    box.innerHTML = "✅ 法規檢查通過：未發現違規醫療宣稱字眼";
+  } else {
+    box.className = "comp bad";
+    box.innerHTML = `⚠️ 發現 ${hits.length} 個高風險字眼（食安法第28條）：<ul>` +
+      hits.map(h => `<li><b>${h.word}</b> — ${h.why}。建議：${h.fix}</li>`).join("") + "</ul>";
+  }
+}
+
+/* ───────── 關鍵字文案生成器 ───────── */
+const pick = a => a[Math.floor(Math.random() * a.length)];
+function pickN(a, n){
+  const c = [...a];
+  for(let i = c.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [c[i], c[j]] = [c[j], c[i]]; }
+  return c.slice(0, n);
+}
+const fill = (s, kw) => s.replaceAll("{kw}", kw);
+function findBank(kw){
+  for(const key of Object.keys(GEN.bank)){
+    if(kw.includes(key) || key.includes(kw)) return GEN.bank[key];
+  }
+  return null;
+}
+const AUTO_TYPE = { 1: "empathy", 2: "knowledge", 3: "interact", 4: "promo" };
+const charLen = t => t.replace(/\n/g, "").length;
+
+function generateCopy(kwInput, type){
+  const kws = kwInput.split(/[、,，\s/]+/).filter(Boolean);
+  if(!kws.length) return null;
+  const kw = kws[0], extras = kws.slice(1, 3);
+  if(type === "auto") type = AUTO_TYPE[phaseOf(selDay).id];
+
+  const parts = [];
+  parts.push(pick(GEN.openings));
+  parts.push(fill(pick(GEN.hooks[type]), kw));
+
+  const bank = findBank(kw);
+  const points = pickN(bank || [], 4).concat(pickN(GEN.genericPoints, 8).map(s => fill(s, kw)));
+  const elabs = pickN(GEN.elaborations, 6);
+  const richPoint = (p, i) => GEN.numEmoji[i] + " " + p + "。" + elabs[i % elabs.length];
+  let usedCount = 0;
+  const tipsBlock = "💡 三個今天就能開始的小行動：\n" +
+    pickN(GEN.actionTips, 3).map((t, i) => "①②③"[i] + " " + t).join("\n");
+  const bridge = pickN(GEN.empathyLines, 2).map(s => fill(s, kw)).join("\n");
+
+  if(type === "knowledge" || type === "interact"){
+    parts.push(type === "knowledge" ? "先說重點👇" : "看看妳中了幾個👇");
+    parts.push(points.slice(0, 4).map(richPoint).join("\n\n"));
+    usedCount = 4;
+    parts.push(bridge);
+    parts.push(tipsBlock);
+  } else if(type === "empathy"){
+    parts.push(pickN(GEN.empathyLines, 4).map(s => fill(s, kw)).join("\n"));
+    parts.push("其實，" + points[0] + "。\n而且——" + points[1] + "。\n最重要的是：" + points[2] + "。");
+    usedCount = 3;
+    parts.push("這不是要妳馬上做出什麼大改變，只是想提醒妳：在照顧全世界之前，記得把自己也放進名單裡 💚");
+    parts.push(tipsBlock);
+  } else if(type === "story"){
+    parts.push(GEN.storyLines.map(s => fill(s, kw)).join("\n\n"));
+    parts.push("💡 後來我們才知道：" + points[0] + "。" + pick(elabs) + "。");
+    usedCount = 1;
+    parts.push("聽完她的故事，我想到群裡好多姐妹，也都走在類似的路上——一邊照顧別人，一邊學著照顧自己。");
+    parts.push(tipsBlock);
+  } else if(type === "promo"){
+    parts.push(pickN(GEN.empathyLines, 2).map(s => fill(s, kw)).join("\n"));
+    parts.push(GEN.promoLines.join("\n\n"));
+    parts.push("其實關鍵很簡單：" + points[0] + "。\n再加上——" + points[1] + "。");
+    usedCount = 2;
+    parts.push("很多姐妹開始之後都跟我說「早知道就早點開始」——但其實，什麼時候開始都不晚 🌿");
+  }
+
+  /* 額外關鍵字 */
+  extras.forEach(ex => {
+    const b = findBank(ex);
+    parts.push(b ? "💡 順帶一提：" + pick(b) + "。"
+                 : `對了，${ex}也是一樣的道理——身體的事，都是環環相扣的 🔗`);
+  });
+
+  parts.push(fill(pick(GEN.ctas[type]), kw));
+  parts.push(pick(GEN.closers));
+
+  /* 長度微調：目標 450–580 字；優先補內容型補充點，填充句合併為一段小語錄 */
+  const fillerPool = pickN(GEN.fillers, 3);
+  const sparePool = points.slice(usedCount).slice(0, 3);
+  const spares = [], quotes = [];
+  const curLen = () => charLen(parts.join("\n\n")) + charLen(spares.join("")) + charLen(quotes.join(""));
+  while(curLen() < 450 && (fillerPool.length || sparePool.length)){
+    if(sparePool.length) spares.push("· " + sparePool.shift());
+    else quotes.push("· " + fillerPool.shift());
+  }
+  if(spares.length) parts.splice(parts.length - 2, 0, "💡 再多聊幾句：\n" + spares.join("\n"));
+  if(quotes.length) parts.splice(parts.length - 2, 0, quotes.join("\n"));
+  return parts.join("\n\n");
+}
+
+function updateCount(){
+  $("charCount").innerHTML = `目前 <b>${charLen($("copyText").value)}</b> 字`;
+}
+
+/* ───────── 圖卡 Canvas ───────── */
+const FONT = `"Noto Sans TC","Microsoft JhengHei","PingFang TC","Segoe UI Emoji",sans-serif`;
+function curTheme(){
+  const saved = localStorage.getItem(LS.theme(selDay));
+  const id = saved || phaseOf(selDay).theme;
+  return CARD_THEMES.find(t => t.id === id) || CARD_THEMES[0];
+}
+function renderThemeRow(){
+  const row = $("themeRow");
+  row.innerHTML = "";
+  const cur = curTheme();
+  CARD_THEMES.forEach(t => {
+    const chip = document.createElement("div");
+    chip.className = "theme-chip" + (t.id === cur.id ? " sel" : "");
+    chip.style.background = `linear-gradient(135deg,${t.bg[0]} 40%,${t.accent})`;
+    chip.title = t.name;
+    chip.onclick = () => { localStorage.setItem(LS.theme(selDay), t.id); renderThemeRow(); drawCard(); };
+    row.appendChild(chip);
+  });
+}
+function wrapText(ctx, text, maxW){
+  const lines = [];
+  let line = "";
+  for(const ch of text){
+    if(ctx.measureText(line + ch).width > maxW){ lines.push(line); line = ch; }
+    else line += ch;
+  }
+  if(line) lines.push(line);
+  return lines;
+}
+function roundRect(ctx, x, y, w, h, r){
+  ctx.beginPath();
+  ctx.moveTo(x+r, y);
+  ctx.arcTo(x+w, y, x+w, y+h, r);
+  ctx.arcTo(x+w, y+h, x, y+h, r);
+  ctx.arcTo(x, y+h, x, y, r);
+  ctx.arcTo(x, y, x+w, y, r);
+  ctx.closePath();
+}
+function drawCard(){
+  const cv = $("cardCanvas"), ctx = cv.getContext("2d");
+  const W = 1040, H = 1040;
+  const th = curTheme(), p = phaseOf(selDay), data = dayData(selDay);
+  const title = $("cardTitle").value.trim();
+  const hook = $("cardHook").value.trim();
+  const points = $("cardPoints").value.split("\n").map(s => s.trim()).filter(Boolean);
+  const isDark = th.id === "dark";
+
+  /* 背景 */
+  const g = ctx.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, th.bg[0]); g.addColorStop(1, th.bg[1]);
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+
+  /* 裝飾圓 */
+  ctx.fillStyle = th.deco;
+  ctx.beginPath(); ctx.arc(W - 90, 130, 260, 0, 7); ctx.fill();
+  ctx.beginPath(); ctx.arc(60, H - 140, 220, 0, 7); ctx.fill();
+  ctx.beginPath(); ctx.arc(W - 200, H - 300, 90, 0, 7); ctx.fill();
+
+  /* Day 徽章 */
+  ctx.font = `700 34px ${FONT}`;
+  const badge = `Day ${selDay} / 30 · ${p.name}`;
+  const bw = ctx.measureText(badge).width + 56;
+  ctx.fillStyle = th.accent;
+  roundRect(ctx, 64, 64, bw, 64, 32); ctx.fill();
+  ctx.fillStyle = th.accentText;
+  ctx.textBaseline = "middle";
+  ctx.fillText(badge, 92, 98);
+
+  /* 日期 */
+  ctx.fillStyle = th.sub;
+  ctx.font = `500 30px ${FONT}`;
+  ctx.textAlign = "right";
+  ctx.fillText(dateOfDay(selDay), W - 70, 98);
+  ctx.textAlign = "left";
+
+  /* Emoji + 主標 */
+  ctx.font = `100px ${FONT}`;
+  ctx.fillText(data.emoji, 64, 250);
+  ctx.fillStyle = th.text;
+  ctx.font = `900 78px ${FONT}`;
+  let y = 380;
+  wrapText(ctx, title, W - 140).forEach(l => { ctx.fillText(l, 64, y); y += 96; });
+
+  /* 亮點句 */
+  ctx.fillStyle = th.accent;
+  ctx.font = `700 46px ${FONT}`;
+  y += 8;
+  wrapText(ctx, hook, W - 140).forEach(l => { ctx.fillText(l, 64, y); y += 66; });
+
+  /* 重點面板 */
+  if(points.length){
+    y += 26;
+    const lineH = 74, pad = 44;
+    let rows = [];
+    ctx.font = `500 38px ${FONT}`;
+    points.forEach(pt => rows.push(...wrapText(ctx, pt, W - 128 - pad * 2 - 40).map((l, i) => ({ t: l, bullet: i === 0 }))));
+    const panelH = rows.length * lineH + pad * 2 - 22;
+    const maxBottom = H - 150;
+    ctx.fillStyle = isDark ? "rgba(255,255,255,.07)" : "rgba(255,255,255,.75)";
+    roundRect(ctx, 64, y, W - 128, Math.min(panelH, maxBottom - y), 24); ctx.fill();
+    let py = y + pad + 16;
+    rows.forEach(r => {
+      if(py > maxBottom - 20) return;
+      if(r.bullet){
+        ctx.fillStyle = th.accent;
+        ctx.beginPath(); ctx.arc(64 + pad + 10, py, 9, 0, 7); ctx.fill();
+      }
+      ctx.fillStyle = th.text;
+      ctx.font = `500 38px ${FONT}`;
+      ctx.fillText(r.t, 64 + pad + 40, py);
+      py += lineH;
+    });
+  }
+
+  /* 頁尾 */
+  ctx.strokeStyle = isDark ? "rgba(255,255,255,.15)" : "rgba(0,0,0,.08)";
+  ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(64, H - 108); ctx.lineTo(W - 64, H - 108); ctx.stroke();
+  ctx.fillStyle = th.text;
+  ctx.font = `700 34px ${FONT}`;
+  ctx.fillText("雅芳女力圈 💚 LINE 社群", 64, H - 58);
+  ctx.fillStyle = th.sub;
+  ctx.font = `500 28px ${FONT}`;
+  ctx.textAlign = "right";
+  ctx.fillText("懂女人｜真可靠｜高效有感", W - 64, H - 58);
+  ctx.textAlign = "left";
+}
+
+/* ───────── 操作清單 / KPI ───────── */
+function renderChecklist(){
+  const data = dayData(selDay);
+  const saved = JSON.parse(localStorage.getItem(LS.check(selDay)) || "[]");
+  const el = $("checkList");
+  el.innerHTML = "";
+  data.actions.forEach((a, i) => {
+    const label = document.createElement("label");
+    label.className = "check-item" + (saved.includes(i) ? " done" : "");
+    label.innerHTML = `<input type="checkbox" ${saved.includes(i) ? "checked" : ""}><span>${a}</span>`;
+    label.querySelector("input").onchange = e => {
+      const set = new Set(JSON.parse(localStorage.getItem(LS.check(selDay)) || "[]"));
+      e.target.checked ? set.add(i) : set.delete(i);
+      localStorage.setItem(LS.check(selDay), JSON.stringify([...set]));
+      label.classList.toggle("done", e.target.checked);
+    };
+    el.appendChild(label);
+  });
+}
+function renderKPI(){
+  const data = dayData(selDay);
+  $("kpiBox").innerHTML =
+    `<div class="kpi-line"><span class="k">目標指標</span><span>${data.kpi}</span></div>` +
+    `<div class="kpi-line"><span class="k">發布時間</span><span>${data.times.join("、")}</span></div>` +
+    `<div class="kpi-line"><span class="k">負責人</span><span>${data.owner}</span></div>` +
+    `<div class="kpi-line"><span class="k">使用工具</span><span>${data.tools}</span></div>` +
+    `<div class="kpi-line"><span class="k">核心精神</span><span style="color:var(--muted)">${BRAND.spirit}</span></div>`;
+}
+
+/* ───────── 互動 ───────── */
+function toast(msg){
+  const t = $("toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  clearTimeout(t._h);
+  t._h = setTimeout(() => t.classList.remove("show"), 1800);
+}
+$("copyBtn").onclick = async () => {
+  const text = $("copyText").value;
+  try { await navigator.clipboard.writeText(text); }
+  catch {
+    const ta = document.createElement("textarea");
+    ta.value = text; document.body.appendChild(ta);
+    ta.select(); document.execCommand("copy"); ta.remove();
+  }
+  toast("✅ 文案已複製，直接貼到 LINE！");
+};
+$("resetBtn").onclick = () => {
+  localStorage.removeItem(LS.copy(selDay));
+  $("copyText").value = dayData(selDay).copy;
+  checkCompliance();
+  updateCount();
+  toast("已還原預設文案");
+};
+$("copyText").addEventListener("input", () => {
+  localStorage.setItem(LS.copy(selDay), $("copyText").value);
+  checkCompliance();
+  updateCount();
+});
+$("genBtn").onclick = () => {
+  const text = generateCopy($("genKw").value, $("genType").value);
+  if(!text){ toast("請先輸入關鍵字，例如：胺基酸、睡眠"); $("genKw").focus(); return; }
+  $("copyText").value = text;
+  localStorage.setItem(LS.copy(selDay), text);
+  checkCompliance();
+  updateCount();
+  toast(`⚡ 已生成 ${charLen(text)} 字文案，再按一次換一批！`);
+};
+$("genKw").addEventListener("keydown", e => { if(e.key === "Enter") $("genBtn").click(); });
+["cardTitle","cardHook","cardPoints"].forEach(id => {
+  $(id).addEventListener("input", () => {
+    localStorage.setItem(LS.card(selDay), JSON.stringify({
+      title: $("cardTitle").value,
+      hook: $("cardHook").value,
+      points: $("cardPoints").value.split("\n").filter(Boolean)
+    }));
+    drawCard();
+  });
+});
+$("cardResetBtn").onclick = () => {
+  localStorage.removeItem(LS.card(selDay));
+  localStorage.removeItem(LS.theme(selDay));
+  const c = dayData(selDay).card;
+  $("cardTitle").value = c.title;
+  $("cardHook").value = c.hook;
+  $("cardPoints").value = c.points.join("\n");
+  renderThemeRow(); drawCard();
+  toast("已還原圖卡");
+};
+$("dlBtn").onclick = () => {
+  $("cardCanvas").toBlob(b => {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(b);
+    a.download = `line-day${String(selDay).padStart(2,"0")}-${dayData(selDay).theme.replace(/\s/g,"")}.png`;
+    a.click();
+    URL.revokeObjectURL(a.href);
+  }, "image/png");
+  toast("⬇️ 圖卡下載中");
+};
+$("todayBtn").onclick = () => selectDay(todayDayNo());
+$("startDate").value = getStart();
+$("startDate").onchange = e => {
+  localStorage.setItem(LS.start, e.target.value);
+  $("todayLabel").textContent = "Day " + todayDayNo();
+  selectDay(todayDayNo());
+};
+
+/* ───────── 啟動 ───────── */
+$("todayLabel").textContent = "Day " + todayDayNo();
+selectDay(todayDayNo());
+
+if(location.protocol.startsWith("http") && "serviceWorker" in navigator){
+  navigator.serviceWorker.register("./service-worker.js").catch(() => {});
+}
+</script>
+</body>
+</html>
